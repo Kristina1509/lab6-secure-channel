@@ -7,10 +7,15 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 
 from crypto_common import AesKey, AesService, HashService, RsaKeys, RsaService
+
+from .auth import require_auth
+
+SPA_ORIGIN = os.getenv("SPA_ORIGIN", "http://localhost:4200")
 
 # Скільки хвилин сесія валідна (з конфігурації, за замовчуванням 1)
 SESSION_EXPIRED_IN = float(os.getenv("SESSION_EXPIRED_IN", "1"))
@@ -74,12 +79,25 @@ class SessionInfo(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    for _ in range(10):
+    for _ in range(10):  # 10 пар RSA-ключів при старті
         key_store.add(rsa_service.generate_crypto_keys())
     yield
 
 
-app = FastAPI(title="Lab7 Secure Channel API", lifespan=lifespan)
+# Єдиний app. Залежність require_auth застосовується до ВСІХ маршрутів
+app = FastAPI(
+    title="Lab8 Secure Channel API",
+    lifespan=lifespan,
+    dependencies=[Depends(require_auth)],
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[SPA_ORIGIN],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "x-rsa-id", "x-session-id"],
+    expose_headers=["x-rsa-id"],   # без цього браузер не дасть прочитати x-rsa-id
+)
 
 
 def get_valid_session(x_session_id: str = Header()) -> Session:

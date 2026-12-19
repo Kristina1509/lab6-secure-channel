@@ -46,7 +46,7 @@ def send_message(session: ClientSession, text: str) -> requests.Response:
         f"{BASE_URL}/api/secure-channel/message",
         json={
             "data": aes_service.encrypt(session.aes_key, text),
-            "hash": hash_service.compute_hash(text),   # цілісність
+            "hash": hash_service.compute_hash(text),
         },
         headers={"x-session-id": session.session_id},
     )

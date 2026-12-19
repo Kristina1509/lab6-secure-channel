@@ -11,11 +11,14 @@ from server import main as srv
 rsa, aes, hashes = RsaService(), AesService(), HashService()
 
 
+from server.auth import require_auth
+
 @pytest.fixture
 def client():
+    srv.app.dependency_overrides[require_auth] = lambda: {"sub": "test"}
     with TestClient(srv.app) as c:
         yield c
-
+    srv.app.dependency_overrides.clear()
 
 def open_session(client):
     resp = client.get("/api/crypto-keys/random-rsa-public-key")
