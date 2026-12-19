@@ -82,7 +82,6 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Lab7 Secure Channel API", lifespan=lifespan)
 
 
-# ---------- "Action filter": перевірка сесії ----------
 def get_valid_session(x_session_id: str = Header()) -> Session:
     session = sessions.get(x_session_id)
     if session is None:
